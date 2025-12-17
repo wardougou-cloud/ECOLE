@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { Users, UserCheck, TrendingUp, DollarSign, BrainCircuit, Calendar, Clock, ArrowUpRight } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, AreaChart, Area } from 'recharts';
+import { Users, UserCheck, TrendingUp, DollarSign, BrainCircuit, Calendar, Clock, ArrowUpRight, Wallet, ArrowDownRight, CreditCard, PieChart as PieIcon, BarChart3, PlayCircle, BookOpenCheck, MonitorPlay } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts';
 import { generateEducationalInsight } from '../services/geminiService';
 import { RECENT_ACTIVITIES, LEVELS } from '../constants';
 import { Student, Teacher } from '../types';
@@ -24,9 +24,40 @@ const Dashboard: React.FC<DashboardProps> = ({ students, teachers }) => {
     return LEVELS.map(lvl => ({
       name: lvl.label.split(' ')[0],
       count: students.filter(s => s.level === lvl.id).length,
-      performance: Math.floor(Math.random() * (95 - 70) + 70) // Simulation
+      performance: Math.floor(Math.random() * (95 - 70) + 70)
     }));
   }, [students]);
+
+  // Données financières fictives pour le suivi
+  const financialData = [
+    { month: 'Sep', recettes: 12500, depenses: 8400, label: 'Rentrée' },
+    { month: 'Oct', recettes: 15200, depenses: 9100, label: 'Frais Scolaires' },
+    { month: 'Nov', recettes: 14800, depenses: 9800, label: 'Cantine' },
+    { month: 'Déc', recettes: 13900, depenses: 11200, label: 'Équipements' },
+    { month: 'Jan', recettes: 16400, depenses: 10500, label: 'Inscription S2' },
+    { month: 'Fév', recettes: 18100, depenses: 9900, label: 'Collecte' },
+  ];
+
+  // Données E-learning fictives
+  const eLearningStats = {
+    totalCourses: 48,
+    averageCompletion: 76,
+    categories: [
+      { name: 'Sciences', count: 14, completion: 82, color: 'bg-blue-500' },
+      { name: 'Langues', count: 12, completion: 68, color: 'bg-purple-500' },
+      { name: 'Tech & BTS', count: 22, completion: 79, color: 'bg-emerald-500' }
+    ]
+  };
+
+  const financialTotals = useMemo(() => {
+    const totalRecettes = financialData.reduce((acc, curr) => acc + curr.recettes, 0);
+    const totalDepenses = financialData.reduce((acc, curr) => acc + curr.depenses, 0);
+    return {
+      recettes: totalRecettes,
+      depenses: totalDepenses,
+      solde: totalRecettes - totalDepenses
+    };
+  }, []);
 
   useEffect(() => {
     const fetchInsight = async () => {
@@ -40,7 +71,7 @@ const Dashboard: React.FC<DashboardProps> = ({ students, teachers }) => {
     { label: 'Effectif Global', value: students.length, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50', trend: '+4% vs N-1' },
     { label: 'Corps Enseignant', value: teachers.length, icon: UserCheck, color: 'text-emerald-600', bg: 'bg-emerald-50', trend: 'Ratio 1:25' },
     { label: 'Taux Réussite', value: '89.4%', icon: TrendingUp, color: 'text-purple-600', bg: 'bg-purple-50', trend: 'Objectif atteint' },
-    { label: 'Trésorerie', value: '58.2k €', icon: DollarSign, color: 'text-amber-600', bg: 'bg-amber-50', trend: '92% collecté' },
+    { label: 'Trésorerie Net', value: `${(financialTotals.solde / 1000).toFixed(1)}k €`, icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-50', trend: 'Santé Positive' },
   ];
 
   return (
@@ -48,7 +79,7 @@ const Dashboard: React.FC<DashboardProps> = ({ students, teachers }) => {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
           <h1 className="text-4xl font-black text-slate-900 tracking-tight">Intelligence Stratégique</h1>
-          <p className="text-slate-500 font-medium mt-1">Gouvernance centralisée du complexe éducatif.</p>
+          <p className="text-slate-500 font-medium mt-1">Gouvernance centralisée et pilotage financier du complexe.</p>
         </div>
         <div className="flex items-center gap-4 bg-white p-2 rounded-[2rem] border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3 px-4 py-2 bg-slate-50 rounded-[1.5rem] border border-slate-100">
@@ -82,6 +113,86 @@ const Dashboard: React.FC<DashboardProps> = ({ students, teachers }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
+          {/* Section Suivi Financier */}
+          <div className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-sm relative overflow-hidden">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-10">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-indigo-600 text-white rounded-2xl shadow-lg shadow-indigo-100">
+                  <BarChart3 size={24} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-black text-slate-900 tracking-tight">Suivi Financier & Trésorerie</h3>
+                  <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest text-[10px]">Analyse Comparative Recettes vs Dépenses</p>
+                </div>
+              </div>
+              <div className="flex flex-col items-end">
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Solde Total</span>
+                <span className="text-2xl font-black text-emerald-600">+{financialTotals.solde.toLocaleString()} €</span>
+              </div>
+            </div>
+
+            <div className="h-80 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={financialData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis 
+                    dataKey="month" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 700 }}
+                    dy={10}
+                  />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 700 }}
+                  />
+                  <Tooltip 
+                    cursor={{ fill: '#f8fafc' }}
+                    contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', padding: '15px' }}
+                  />
+                  <Legend 
+                    verticalAlign="top" 
+                    align="right" 
+                    iconType="circle"
+                    wrapperStyle={{ paddingBottom: '30px', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px' }}
+                  />
+                  <Bar dataKey="recettes" fill="#10b981" radius={[6, 6, 0, 0]} barSize={25} name="Recettes" />
+                  <Bar dataKey="depenses" fill="#f43f5e" radius={[6, 6, 0, 0]} barSize={25} name="Dépenses" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 pt-10 border-t border-slate-50">
+              <div className="bg-emerald-50/50 p-6 rounded-[2rem] border border-emerald-100">
+                <div className="flex items-center gap-3 text-emerald-600 mb-2">
+                  <ArrowUpRight size={18} />
+                  <span className="text-[10px] font-black uppercase tracking-widest">Total Recettes</span>
+                </div>
+                <p className="text-2xl font-black text-emerald-900">{financialTotals.recettes.toLocaleString()} €</p>
+              </div>
+              <div className="bg-rose-50/50 p-6 rounded-[2rem] border border-rose-100">
+                <div className="flex items-center gap-3 text-rose-600 mb-2">
+                  <ArrowDownRight size={18} />
+                  <span className="text-[10px] font-black uppercase tracking-widest">Total Dépenses</span>
+                </div>
+                <p className="text-2xl font-black text-rose-900">{financialTotals.depenses.toLocaleString()} €</p>
+              </div>
+              <div className="bg-indigo-50 p-6 rounded-[2rem] border border-indigo-100 flex flex-col justify-center">
+                <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-3 text-indigo-600">
+                      <TrendingUp size={18} />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Ratio Solde</span>
+                   </div>
+                   <span className="text-sm font-black text-indigo-600">+{((financialTotals.solde / financialTotals.recettes) * 100).toFixed(1)}%</span>
+                </div>
+                <div className="w-full h-1.5 bg-indigo-200/50 rounded-full mt-3">
+                   <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${(financialTotals.solde / financialTotals.recettes) * 100}%` }} />
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-sm">
             <div className="flex justify-between items-center mb-10">
               <h3 className="text-xl font-black text-slate-900 tracking-tight">Flux de Population par Section</h3>
@@ -90,7 +201,7 @@ const Dashboard: React.FC<DashboardProps> = ({ students, teachers }) => {
                 <span className="w-3 h-3 rounded-full bg-indigo-200"></span>
               </div>
             </div>
-            <div className="h-96">
+            <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#f1f5f9" />
@@ -135,6 +246,51 @@ const Dashboard: React.FC<DashboardProps> = ({ students, teachers }) => {
                 Rapport Directeur complet
               </button>
             </div>
+          </div>
+
+          {/* Section Cours en Ligne */}
+          <div className="bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm">
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 bg-indigo-50 text-indigo-600 rounded-2xl">
+                <MonitorPlay size={24} />
+              </div>
+              <h3 className="text-lg font-black text-slate-900 tracking-tight">Pôle Digital & E-Learning</h3>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4 mb-8">
+              <div className="p-5 bg-slate-50 rounded-[2rem] border border-slate-100">
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Modules</p>
+                <p className="text-2xl font-black text-slate-900">{eLearningStats.totalCourses}</p>
+                <p className="text-[9px] font-bold text-emerald-600 mt-1">+3 cette semaine</p>
+              </div>
+              <div className="p-5 bg-slate-50 rounded-[2rem] border border-slate-100">
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Achèvement</p>
+                <p className="text-2xl font-black text-indigo-600">{eLearningStats.averageCompletion}%</p>
+                <p className="text-[9px] font-bold text-slate-400 mt-1">Moyenne globale</p>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2">Performance par Filière</p>
+              {eLearningStats.categories.map((cat, idx) => (
+                <div key={idx} className="space-y-2 px-2">
+                  <div className="flex justify-between items-end">
+                    <span className="text-xs font-bold text-slate-700">{cat.name}</span>
+                    <span className="text-[10px] font-black text-slate-400">{cat.completion}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full ${cat.color} rounded-full transition-all duration-1000`} 
+                      style={{ width: `${cat.completion}%` }} 
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button className="mt-8 w-full py-4 border-2 border-slate-100 text-slate-600 hover:bg-slate-50 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+              Gérer le catalogue digital
+            </button>
           </div>
 
           <div className="bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm">

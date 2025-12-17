@@ -83,6 +83,8 @@ const App: React.FC = () => {
           <TeacherManagement 
             teachers={teachers} 
             setTeachers={setTeachers} 
+            students={students}
+            grades={grades}
             onNotify={notify} 
           />
         );

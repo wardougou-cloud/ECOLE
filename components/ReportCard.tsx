@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { FileText, Plus, Trash2, Download, Printer, ArrowLeft, TrendingUp, Edit2, X, Save, BrainCircuit } from 'lucide-react';
+import { FileText, Plus, Trash2, Download, Printer, ArrowLeft, TrendingUp, Edit2, X, Save, BrainCircuit, Check } from 'lucide-react';
 import { Student, Grade } from '../types';
 import { suggestStudentImprovement } from '../services/geminiService';
 
@@ -14,11 +14,20 @@ interface ReportCardProps {
 
 const ReportCard: React.FC<ReportCardProps> = ({ student, grades, setGrades, onBack, onNotify }) => {
   const studentGrades = useMemo(() => grades.filter(g => g.studentId === student.id), [grades, student.id]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingGradeId, setEditingGradeId] = useState<string | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
   const [aiAnalysis, setAiAnalysis] = useState<string>("Calcul de la trajectoire académique...");
   
-  const [formState, setFormState] = useState({ 
+  // State for adding new grade
+  const [addForm, setAddForm] = useState({ 
+    subject: '', 
+    score: '', 
+    coefficient: '1', 
+    period: 'Trimestre 2' 
+  });
+
+  // State for inline editing
+  const [editForm, setEditForm] = useState({ 
     subject: '', 
     score: '', 
     coefficient: '1', 
@@ -44,34 +53,51 @@ const ReportCard: React.FC<ReportCardProps> = ({ student, grades, setGrades, onB
     fetchAI();
   }, [studentGrades, student.firstName, student.lastName]);
 
-  const handleSubmitGrade = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (editingGradeId) {
-      setGrades(prev => prev.map(g => g.id === editingGradeId ? {
-        ...g,
-        subject: formState.subject,
-        score: parseFloat(formState.score),
-        coefficient: parseInt(formState.coefficient),
-        period: formState.period
-      } : g));
-      onNotify(`Note de ${formState.subject} rectifiée.`);
-    } else {
-      const newGrade: Grade = {
-        id: `g${Date.now()}`,
-        studentId: student.id,
-        subject: formState.subject,
-        score: parseFloat(formState.score),
-        coefficient: parseInt(formState.coefficient),
-        period: formState.period,
-        date: new Date().toISOString().split('T')[0]
-      };
-      setGrades(prev => [...prev, newGrade]);
-      onNotify(`Note ajoutée au bulletin.`);
-    }
-    setIsModalOpen(false);
+  const startInlineEdit = (g: Grade) => {
+    setInlineEditingId(g.id);
+    setEditForm({ 
+      subject: g.subject, 
+      score: g.score.toString(), 
+      coefficient: g.coefficient.toString(), 
+      period: g.period 
+    });
   };
 
-  const handleDeleteGrade = (id: string) => {
+  const cancelInlineEdit = () => {
+    setInlineEditingId(null);
+  };
+
+  const saveInlineEdit = (id: string) => {
+    setGrades(prev => prev.map(g => g.id === id ? {
+      ...g,
+      subject: editForm.subject,
+      score: parseFloat(editForm.score),
+      coefficient: parseInt(editForm.coefficient),
+      period: editForm.period
+    } : g));
+    setInlineEditingId(null);
+    onNotify(`Note de ${editForm.subject} mise à jour.`);
+  };
+
+  const handleAddGrade = (e: React.FormEvent) => {
+    e.preventDefault();
+    const newGrade: Grade = {
+      id: `g${Date.now()}`,
+      studentId: student.id,
+      subject: addForm.subject,
+      score: parseFloat(addForm.score),
+      coefficient: parseInt(addForm.coefficient),
+      period: addForm.period,
+      date: new Date().toISOString().split('T')[0]
+    };
+    setGrades(prev => [...prev, newGrade]);
+    onNotify(`Note ajoutée au bulletin.`);
+    setIsAddModalOpen(false);
+    setAddForm({ subject: '', score: '', coefficient: '1', period: 'Trimestre 2' });
+  };
+
+  const handleDeleteGrade = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
     if (confirm("Supprimer définitivement cette évaluation ?")) {
       setGrades(prev => prev.filter(g => g.id !== id));
       onNotify("Note supprimée.");
@@ -127,7 +153,7 @@ const ReportCard: React.FC<ReportCardProps> = ({ student, grades, setGrades, onB
               Relevé de Notes Certifié
             </h3>
             <button 
-              onClick={() => { setEditingGradeId(null); setFormState({ subject: '', score: '', coefficient: '1', period: 'Trimestre 2' }); setIsModalOpen(true); }}
+              onClick={() => setIsAddModalOpen(true)}
               className="flex items-center gap-3 bg-indigo-50 text-indigo-600 font-black hover:bg-indigo-100 px-8 py-4 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-sm"
             >
               <Plus size={20} />
@@ -139,34 +165,107 @@ const ReportCard: React.FC<ReportCardProps> = ({ student, grades, setGrades, onB
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b-2 border-slate-100">
-                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest">Matière / Discipline</th>
-                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest">Score /20</th>
-                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest">Coeff.</th>
-                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest">Période</th>
-                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest px-4">Matière / Discipline</th>
+                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest px-4">Score /20</th>
+                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest px-4">Coeff.</th>
+                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest px-4">Période</th>
+                  <th className="pb-6 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right px-4">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {studentGrades.map((g) => (
-                  <tr key={g.id} className="hover:bg-slate-50/50 transition-all group">
-                    <td className="py-8 font-black text-xl text-slate-900 tracking-tight">{g.subject}</td>
-                    <td className="py-8">
-                      <span className={`text-2xl font-black ${g.score >= 10 ? 'text-indigo-600' : 'text-rose-500'}`}>
-                        {g.score.toFixed(2)}
-                      </span>
-                    </td>
-                    <td className="py-8">
-                      <span className="bg-slate-100 px-4 py-1.5 rounded-xl text-xs font-black text-slate-600">x{g.coefficient}</span>
-                    </td>
-                    <td className="py-8 text-sm text-slate-500 font-bold uppercase tracking-widest">{g.period}</td>
-                    <td className="py-8 text-right">
-                      <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all translate-x-4 group-hover:translate-x-0">
-                        <button onClick={() => { setEditingGradeId(g.id); setFormState({ subject: g.subject, score: g.score.toString(), coefficient: g.coefficient.toString(), period: g.period }); setIsModalOpen(true); }} className="p-3 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"><Edit2 size={18} /></button>
-                        <button onClick={() => handleDeleteGrade(g.id)} className="p-3 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={18} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {studentGrades.map((g) => {
+                  const isEditing = inlineEditingId === g.id;
+                  return (
+                    <tr 
+                      key={g.id} 
+                      onClick={() => !isEditing && startInlineEdit(g)}
+                      className={`transition-all group ${isEditing ? 'bg-indigo-50/50' : 'hover:bg-slate-50/80 cursor-pointer'}`}
+                    >
+                      <td className="py-8 px-4">
+                        {isEditing ? (
+                          <input 
+                            autoFocus
+                            className="bg-white border border-indigo-200 rounded-xl px-4 py-2 font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/10 w-full"
+                            value={editForm.subject}
+                            onChange={(e) => setEditForm({...editForm, subject: e.target.value})}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        ) : (
+                          <span className="font-black text-xl text-slate-900 tracking-tight">{g.subject}</span>
+                        )}
+                      </td>
+                      <td className="py-8 px-4">
+                        {isEditing ? (
+                          <input 
+                            type="number"
+                            step="0.25"
+                            max="20"
+                            min="0"
+                            className="bg-white border border-indigo-200 rounded-xl px-4 py-2 font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/10 w-24"
+                            value={editForm.score}
+                            onChange={(e) => setEditForm({...editForm, score: e.target.value})}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        ) : (
+                          <span className={`text-2xl font-black ${g.score >= 10 ? 'text-indigo-600' : 'text-rose-500'}`}>
+                            {g.score.toFixed(2)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-8 px-4">
+                        {isEditing ? (
+                          <input 
+                            type="number"
+                            min="1"
+                            className="bg-white border border-indigo-200 rounded-xl px-4 py-2 font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/10 w-20"
+                            value={editForm.coefficient}
+                            onChange={(e) => setEditForm({...editForm, coefficient: e.target.value})}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        ) : (
+                          <span className="bg-slate-100 px-4 py-1.5 rounded-xl text-xs font-black text-slate-600">x{g.coefficient}</span>
+                        )}
+                      </td>
+                      <td className="py-8 px-4">
+                        {isEditing ? (
+                          <select 
+                            className="bg-white border border-indigo-200 rounded-xl px-4 py-2 font-black text-slate-900 outline-none focus:ring-4 focus:ring-indigo-500/10 w-full"
+                            value={editForm.period}
+                            onChange={(e) => setEditForm({...editForm, period: e.target.value})}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {['Trimestre 1', 'Trimestre 2', 'Trimestre 3', 'Semestre 1', 'Semestre 2'].map(p => <option key={p} value={p}>{p}</option>)}
+                          </select>
+                        ) : (
+                          <span className="text-sm text-slate-500 font-bold uppercase tracking-widest">{g.period}</span>
+                        )}
+                      </td>
+                      <td className="py-8 text-right px-4" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-end gap-2">
+                          {isEditing ? (
+                            <>
+                              <button onClick={() => saveInlineEdit(g.id)} className="p-3 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all" title="Enregistrer">
+                                <Check size={20} />
+                              </button>
+                              <button onClick={cancelInlineEdit} className="p-3 text-slate-400 hover:bg-slate-100 rounded-xl transition-all" title="Annuler">
+                                <X size={20} />
+                              </button>
+                            </>
+                          ) : (
+                            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all translate-x-4 group-hover:translate-x-0">
+                              <button onClick={() => startInlineEdit(g)} className="p-3 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all" title="Modifier">
+                                <Edit2 size={18} />
+                              </button>
+                              <button onClick={(e) => handleDeleteGrade(e, g.id)} className="p-3 text-slate-300 hover:text-rose-50 hover:bg-rose-50 rounded-xl transition-all" title="Supprimer">
+                                <Trash2 size={18} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
             {studentGrades.length === 0 && <div className="py-20 text-center text-slate-300 italic font-medium">Aucun enregistrement académique pour cet élève.</div>}
@@ -184,34 +283,39 @@ const ReportCard: React.FC<ReportCardProps> = ({ student, grades, setGrades, onB
         </div>
       </div>
 
-      {isModalOpen && (
+      {isAddModalOpen && (
         <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-xl z-[70] flex items-center justify-center p-6">
           <div className="bg-white rounded-[3rem] w-full max-w-lg p-12 shadow-2xl animate-in zoom-in-95 duration-300">
-            <h2 className="text-3xl font-black text-slate-900 mb-8 tracking-tight">{editingGradeId ? 'Modifier Note' : 'Ajouter Note'}</h2>
-            <form onSubmit={handleSubmitGrade} className="space-y-6">
+            <div className="flex justify-between items-center mb-8">
+              <h2 className="text-3xl font-black text-slate-900 tracking-tight">Ajouter une Note</h2>
+              <button onClick={() => setIsAddModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-all">
+                <X size={24} />
+              </button>
+            </div>
+            <form onSubmit={handleAddGrade} className="space-y-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Matière</label>
-                <input required type="text" value={formState.subject} onChange={e => setFormState({...formState, subject: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 outline-none font-black" />
+                <input required type="text" value={addForm.subject} onChange={e => setAddForm({...addForm, subject: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 outline-none font-black text-slate-900" placeholder="Mathématiques" />
               </div>
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Note (/20)</label>
-                  <input required type="number" step="0.25" max="20" min="0" value={formState.score} onChange={e => setFormState({...formState, score: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 outline-none font-black" />
+                  <input required type="number" step="0.25" max="20" min="0" value={addForm.score} onChange={e => setAddForm({...addForm, score: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 outline-none font-black text-slate-900" placeholder="15.5" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Coeff.</label>
-                  <input required type="number" min="1" value={formState.coefficient} onChange={e => setFormState({...formState, coefficient: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 outline-none font-black" />
+                  <input required type="number" min="1" value={addForm.coefficient} onChange={e => setAddForm({...addForm, coefficient: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 outline-none font-black text-slate-900" placeholder="4" />
                 </div>
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Période Scolaire</label>
-                <select value={formState.period} onChange={e => setFormState({...formState, period: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl font-black appearance-none outline-none">
+                <select value={addForm.period} onChange={e => setAddForm({...addForm, period: e.target.value})} className="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl font-black appearance-none outline-none text-slate-900">
                   {['Trimestre 1', 'Trimestre 2', 'Trimestre 3', 'Semestre 1', 'Semestre 2'].map(p => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
               <div className="flex gap-4 pt-6">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-5 border-2 border-slate-100 rounded-2xl font-black text-slate-400 text-xs tracking-widest uppercase">Fermer</button>
-                <button type="submit" className="flex-1 py-5 bg-indigo-600 text-white rounded-2xl font-black text-xs tracking-widest uppercase shadow-xl shadow-indigo-100">Enregistrer</button>
+                <button type="button" onClick={() => setIsAddModalOpen(false)} className="flex-1 py-5 border-2 border-slate-100 rounded-2xl font-black text-slate-400 text-xs tracking-widest uppercase hover:bg-slate-50 transition-all">Fermer</button>
+                <button type="submit" className="flex-1 py-5 bg-indigo-600 text-white rounded-2xl font-black text-xs tracking-widest uppercase shadow-xl shadow-indigo-100 hover:bg-indigo-700 transition-all">Enregistrer</button>
               </div>
             </form>
           </div>

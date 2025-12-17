@@ -21,6 +21,8 @@ export interface Teacher {
   levels: EducationLevel[];
   email: string;
   personalNote?: string;
+  servicePeriod: string; // ex: '2023-2024'
+  hireDate: string; // ex: '2023-09-01'
 }
 
 export interface Grade {

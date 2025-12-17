@@ -32,7 +32,9 @@ export const MOCK_TEACHERS: Teacher[] = [
     detailedSubjects: ['Algèbre', 'Géométrie', 'Statistiques', 'Algorithmique'],
     levels: ['SECONDAIRE', 'LYCEE'], 
     email: 'lefebvre@edu.fr',
-    personalNote: 'Excellent retour des parents sur les cours de soutien.'
+    personalNote: 'Excellent retour des parents sur les cours de soutien.',
+    servicePeriod: '2023-2024',
+    hireDate: '2023-08-15'
   },
   { 
     id: 't2', 
@@ -41,7 +43,9 @@ export const MOCK_TEACHERS: Teacher[] = [
     detailedSubjects: ['Littérature classique', 'Grammaire', 'Expression orale'],
     levels: ['PRIMAIRE', 'SECONDAIRE'], 
     email: 'bernard@edu.fr',
-    personalNote: 'Coordinatrice du projet théâtre cette année.'
+    personalNote: 'Coordinatrice du projet théâtre cette année.',
+    servicePeriod: '2022-2024',
+    hireDate: '2022-09-01'
   },
 ];
 
